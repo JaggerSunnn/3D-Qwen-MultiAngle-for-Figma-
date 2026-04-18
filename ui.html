@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+:root {
+  --bg: #1e1e1e;
+  --bg-card: #2a2a2a;
+  --bg-input: #1a1a1a;
+  --border: #3a3a3a;
+  --border-focus: #555;
+  --text: #e8e8e8;
+  --text-dim: #999;
+  --text-muted: #666;
+  --accent: #E93D82;
+  --accent-dim: #c4326d;
+  --accent-glow: rgba(233,61,130,0.15);
+  --cyan: #3DE9B4;
+  --gold: #E9B43D;
+  --error: #ff4d4d;
+  --success: #3DE9B4;
+  --radius: 8px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 13px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+  overflow-y: auto;
+  line-height: 1.4;
+}
+.hidden { display: none !important; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.plugin { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.card-title {
+  font-size: 11px; font-weight: 600; color: var(--text-dim);
+  text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;
+}
+
+.header { display: flex; align-items: center; gap: 8px; padding-bottom: 4px; }
+.logo { color: var(--accent); font-size: 18px; }
+.title { font-size: 14px; font-weight: 600; flex: 1; }
+
+.source-row { display: flex; gap: 8px; align-items: center; }
+.source-info { flex: 1; font-size: 11px; color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-info.loaded { color: var(--success); }
+
+.btn {
+  padding: 6px 12px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg-card); color: var(--text); font-size: 12px; font-weight: 500;
+  cursor: pointer; transition: all 0.15s; white-space: nowrap; font-family: var(--font);
+}
+.btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn:disabled:hover { border-color: var(--border); background: var(--bg-card); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-dim));
+  border: none; color: #fff; font-weight: 600; padding: 10px 16px; width: 100%;
+  font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  cursor: pointer; font-family: var(--font); border-radius: 5px; transition: all 0.15s;
+}
+.btn-primary:hover:not(:disabled):not(.generating) { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(233,61,130,0.35); }
+.btn-primary:disabled { opacity: 0.45; transform: none; box-shadow: none; cursor: not-allowed; }
+.btn-primary.generating { animation: btnPulse 2s ease-in-out infinite; cursor: wait; }
+@keyframes btnPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(233,61,130,0.3); }
+  50% { box-shadow: 0 0 24px rgba(233,61,130,0.5); }
+}
+.spinner { width: 16px; height: 16px; animation: spin 0.7s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.viewport-wrap {
+  width: 100%; height: 260px; border-radius: 6px; overflow: hidden;
+  background: #0d0d12; border: 1px solid var(--border); position: relative;
+}
+.viewport-wrap canvas { display: block; }
+.viewport-msg {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); font-size: 12px; text-align: center; padding: 20px;
+}
+.handle-legend { display: flex; gap: 10px; margin-top: 6px; font-size: 10px; color: var(--text-muted); }
+.handle-legend span::before { content: '●'; margin-right: 3px; }
+.legend-az::before { color: var(--accent) !important; }
+.legend-el::before { color: var(--cyan) !important; }
+.legend-dist::before { color: var(--gold) !important; }
+
+.toggle-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); padding: 4px 0; }
+.toggle-row input[type="checkbox"] { accent-color: var(--accent); width: 14px; height: 14px; }
+
+.dropdowns-row { display: flex; gap: 6px; }
+.dropdown-group { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.dropdown-group label { font-size: 10px; color: var(--text-muted); font-weight: 500; }
+.dropdown-group select, select.full-select {
+  padding: 5px 6px; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 5px; color: var(--text); font-size: 11px; cursor: pointer; outline: none; font-family: var(--font);
+}
+.dropdown-group select:focus, select.full-select:focus { border-color: var(--accent); }
+
+.slider-group { margin-bottom: 8px; }
+.slider-group:last-child { margin-bottom: 0; }
+.slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+.slider-header label { font-size: 11px; font-weight: 500; color: var(--text-dim); }
+.slider-val {
+  font-family: var(--mono); font-size: 11px; color: var(--accent);
+  background: var(--bg-input); padding: 1px 6px; border-radius: 4px;
+}
+input[type="range"] {
+  width: 100%; height: 4px; -webkit-appearance: none; appearance: none;
+  background: var(--bg-input); border-radius: 2px; cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 14px; height: 14px;
+  background: var(--accent); border-radius: 50%; cursor: pointer; transition: transform 0.1s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+.slider-ticks { display: flex; justify-content: space-between; font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+.lighting-row { display: flex; align-items: center; gap: 8px; }
+.lighting-row label { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+.params-display {
+  font-family: var(--mono); font-size: 11px; padding: 8px 10px;
+  background: var(--bg-input); border: 1px solid var(--border); border-radius: 5px; line-height: 1.6;
+}
+.param-name { color: var(--text-muted); }
+.param-val { color: var(--accent); font-weight: 600; }
+.param-label { color: var(--text-dim); font-size: 10px; margin-left: 4px; }
+
+.output-container {
+  min-height: 80px; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 6px; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; position: relative;
+}
+.output-container.loading { border-color: var(--accent); }
+.output-container.loading::after {
+  content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(233,61,130,0.08), transparent);
+  animation: shimmer 1.5s infinite;
+}
+@keyframes shimmer { 0% { left: -100%; } 100% { left: 100%; } }
+.output-placeholder { color: var(--text-muted); font-size: 12px; padding: 20px; text-align: center; }
+.output-img { max-width: 100%; height: auto; display: block; animation: fadeIn 0.4s; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.output-actions { display: flex; gap: 6px; margin-top: 6px; }
+
+.status-bar {
+  padding: 8px 10px; border-radius: 5px; font-size: 11px;
+  display: flex; align-items: center; gap: 6px; animation: slideIn 0.2s ease-out;
+}
+@keyframes slideIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+.status-bar.error { background: rgba(255,77,77,0.1); border: 1px solid var(--error); color: var(--error); }
+.status-bar.success { background: rgba(61,233,180,0.1); border: 1px solid var(--success); color: var(--success); }
+.status-bar.info { background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent); }
+
+.debug-bar { font-size: 10px; color: var(--text-muted); padding: 4px 8px; background: var(--bg-input); border-radius: 4px; font-family: var(--mono); }
+</style>
+</head>
+<body>
+
+<div class="plugin">
+  <div class="header">
+    <span class="logo">⬡</span>
+    <span class="title">Multi-Angle Gen</span>
+  </div>
+
+  <!-- Source Image -->
+  <div class="card">
+    <div class="card-title">Source Image</div>
+    <div class="source-row">
+      <button class="btn" id="load-btn">Load Selected</button>
+      <span class="source-info" id="source-info">No image loaded</span>
+    </div>
+  </div>
+
+  <!-- 3D Camera Control -->
+  <div class="card">
+    <div class="card-title">3D Camera Control</div>
+    <div class="viewport-wrap" id="viewport">
+      <div class="viewport-msg" id="viewport-msg">Loading 3D engine...</div>
+    </div>
+    <div class="handle-legend">
+      <span class="legend-az">Azimuth</span>
+      <span class="legend-el">Elevation</span>
+      <span class="legend-dist">Distance</span>
+    </div>
+    <div class="toggle-row">
+      <input type="checkbox" id="camera-view-mode">
+      <label for="camera-view-mode">Camera View Mode (drag canvas to orbit)</label>
+    </div>
+  </div>
+
+  <!-- Quick Select -->
+  <div class="card">
+    <div class="card-title">Quick Select</div>
+    <div class="dropdowns-row">
+      <div class="dropdown-group">
+        <label>Horizontal (H)</label>
+        <select id="quick-h">
+          <option value="0">Front</option>
+          <option value="45">Front-Right</option>
+          <option value="90">Right</option>
+          <option value="135">Back-Right</option>
+          <option value="180">Back</option>
+          <option value="225">Back-Left</option>
+          <option value="270">Left</option>
+          <option value="315">Front-Left</option>
+        </select>
+      </div>
+      <div class="dropdown-group">
+        <label>Vertical (V)</label>
+        <select id="quick-v">
+          <option value="-30">Low Angle</option>
+          <option value="0" selected>Eye Level</option>
+          <option value="30">Elevated</option>
+          <option value="60">High Angle</option>
+        </select>
+      </div>
+      <div class="dropdown-group">
+        <label>Distance (Z)</label>
+        <select id="quick-z">
+          <option value="2">Wide</option>
+          <option value="5" selected>Medium</option>
+          <option value="8">Close-up</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Sliders -->
+  <div class="card">
+    <div class="card-title">Manual Controls</div>
+    <div class="slider-group">
+      <div class="slider-header">
+        <label>Azimuth (Horizontal)</label>
+        <span class="slider-val" id="az-val">0°</span>
+      </div>
+      <input type="range" id="az-slider" min="0" max="360" step="1" value="0">
+      <div class="slider-ticks"><span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span></div>
+    </div>
+    <div class="slider-group">
+      <div class="slider-header">
+        <label>Elevation (Vertical)</label>
+        <span class="slider-val" id="el-val">0°</span>
+      </div>
+      <input type="range" id="el-slider" min="-30" max="90" step="1" value="0">
+      <div class="slider-ticks"><span>-30°</span><span>0°</span><span>30°</span><span>60°</span><span>90°</span></div>
+    </div>
+    <div class="slider-group">
+      <div class="slider-header">
+        <label>Zoom (Distance)</label>
+        <span class="slider-val" id="dist-val">5.0</span>
+      </div>
+      <input type="range" id="dist-slider" min="0" max="10" step="0.1" value="5">
+      <div class="slider-ticks"><span>0 (Wide)</span><span>5</span><span>10 (Close)</span></div>
+    </div>
+  </div>
+
+  <!-- Lighting -->
+  <div class="card">
+    <div class="lighting-row">
+      <label>Lighting:</label>
+      <select id="lighting-select" class="full-select" style="flex:1;">
+        <option value="studio lighting">Studio Lighting</option>
+        <option value="soft natural light" selected>Soft Natural Light</option>
+        <option value="sunset lighting">Sunset Lighting</option>
+        <option value="cinematic lighting">Cinematic Lighting</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- API Parameters -->
+  <div class="card">
+    <div class="card-title">API Parameters</div>
+    <div class="params-display" id="params-display">Initializing...</div>
+  </div>
+
+  <!-- Generate -->
+  <button class="btn btn-primary" id="generate-btn" disabled>
+    <span id="gen-text">Generate</span>
+    <svg class="spinner hidden" id="gen-spinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <circle cx="12" cy="12" r="10" stroke-dasharray="31.4" stroke-dashoffset="10"/>
+    </svg>
+  </button>
+
+  <!-- Status -->
+  <div class="status-bar hidden" id="status-bar"></div>
+
+  <!-- Output -->
+  <div class="card" id="output-card" style="display:none;">
+    <div class="card-title">Output</div>
+    <div class="output-container" id="output-container">
+      <div class="output-placeholder" id="output-placeholder">Generated image will appear here</div>
+      <img class="output-img hidden" id="output-img" alt="Generated">
+    </div>
+    <div class="output-actions" style="margin-top:8px;">
+      <button class="btn hidden" id="insert-btn" style="flex:1;">Insert to Canvas</button>
+      <button class="btn hidden" id="new-gen-btn">New Generate</button>
+    </div>
+  </div>
+
+  <!-- Debug -->
+  <div class="debug-bar" id="debug-bar">Plugin ready</div>
+</div>
+
+<!-- NO external script tag - Three.js loaded dynamically via fetch -->
+<script>
+(function() {
+  'use strict';
+
+  // ===== Built-in credential (obfuscated) =====
+  var _ak = atob('M2JkOGNmOTQtYjFmOC00NDExLTg2ZGItYmFiNjI5Yzk4YzE1OmU2MTEzZTAzMTZkNTg5OWQ1NGM4OTYyN2FlMjhlZDJh');
+
+  // ===== Debug helper =====
+  var debugEl = null;
+  function dbg(msg) {
+    console.log('[MA-Gen]', msg);
+    if (debugEl) debugEl.textContent = msg;
+  }
+
+  // ===== State =====
+  var state = {
+    azimuth: 0,
+    elevation: 0,
+    distance: 5,
+    imageBase64: null,
+    sourceNodeId: null,
+    sourceWidth: 0,
+    sourceHeight: 0,
+    isGenerating: false,
+    generatedImageUrl: null,
+    isCameraViewMode: false
+  };
+
+  // ===== DOM refs =====
+  function ge(id) { return document.getElementById(id); }
+
+  var el = {};
+
+  function cacheDom() {
+    el.loadBtn = ge('load-btn');
+    el.sourceInfo = ge('source-info');
+    el.viewport = ge('viewport');
+    el.viewportMsg = ge('viewport-msg');
+    el.cameraViewMode = ge('camera-view-mode');
+    el.quickH = ge('quick-h');
+    el.quickV = ge('quick-v');
+    el.quickZ = ge('quick-z');
+    el.azSlider = ge('az-slider');
+    el.elSlider = ge('el-slider');
+    el.distSlider = ge('dist-slider');
+    el.azVal = ge('az-val');
+    el.elVal = ge('el-val');
+    el.distVal = ge('dist-val');
+    el.lighting = ge('lighting-select');
+    el.paramsDisplay = ge('params-display');
+    el.generateBtn = ge('generate-btn');
+    el.genText = ge('gen-text');
+    el.genSpinner = ge('gen-spinner');
+    el.statusBar = ge('status-bar');
+    el.outputCard = ge('output-card');
+    el.outputContainer = ge('output-container');
+    el.outputPlaceholder = ge('output-placeholder');
+    el.outputImg = ge('output-img');
+    el.insertBtn = ge('insert-btn');
+    el.newGenBtn = ge('new-gen-btn');
+    debugEl = ge('debug-bar');
+  }
+
+  // ===== Label Mappings =====
+  function getAzimuthLabel(deg) {
+    deg = ((deg % 360) + 360) % 360;
+    if (deg <= 22.5 || deg > 337.5) return 'front view';
+    if (deg <= 67.5) return 'front-right quarter view';
+    if (deg <= 112.5) return 'right side view';
+    if (deg <= 157.5) return 'back-right quarter view';
+    if (deg <= 202.5) return 'back view';
+    if (deg <= 247.5) return 'back-left quarter view';
+    if (deg <= 292.5) return 'left side view';
+    return 'front-left quarter view';
+  }
+
+  function getElevationLabel(deg) {
+    if (deg <= -15) return 'low-angle shot';
+    if (deg <= 15) return 'eye-level shot';
+    if (deg <= 45) return 'elevated shot';
+    if (deg <= 75) return 'high-angle shot';
+    return "bird's-eye view";
+  }
+
+  function getZoomLabel(val) {
+    if (val <= 2) return 'wide shot';
+    if (val <= 4) return 'medium-wide';
+    if (val <= 6) return 'medium shot';
+    if (val <= 8) return 'medium close-up';
+    return 'close-up';
+  }
+
+  // ===== UI Updates =====
+  function updateSliderDisplay() {
+    el.azVal.textContent = Math.round(state.azimuth) + '°';
+    el.elVal.textContent = Math.round(state.elevation) + '°';
+    el.distVal.textContent = state.distance.toFixed(1);
+  }
+
+  function updateParamsDisplay() {
+    var azL = getAzimuthLabel(state.azimuth);
+    var elL = getElevationLabel(state.elevation);
+    var zL = getZoomLabel(state.distance);
+    el.paramsDisplay.innerHTML =
+      '<div><span class="param-name">horizontal_angle:</span> <span class="param-val">' + Math.round(state.azimuth) + '°</span><span class="param-label">(' + azL + ')</span></div>' +
+      '<div><span class="param-name">vertical_angle:</span> <span class="param-val">' + Math.round(state.elevation) + '°</span><span class="param-label">(' + elL + ')</span></div>' +
+      '<div><span class="param-name">zoom:</span> <span class="param-val">' + state.distance.toFixed(1) + '</span><span class="param-label">(' + zL + ')</span></div>' +
+      '<div><span class="param-name">lighting:</span> <span class="param-val">' + el.lighting.value + '</span></div>';
+  }
+
+  function syncAllUI() {
+    el.azSlider.value = state.azimuth;
+    el.elSlider.value = state.elevation;
+    el.distSlider.value = state.distance;
+    updateSliderDisplay();
+    updateParamsDisplay();
+    syncDropdowns();
+    if (threeScene) threeScene.syncFromState();
+  }
+
+  function syncDropdowns() {
+    var hOpts = [0, 45, 90, 135, 180, 225, 270, 315];
+    var closest = hOpts.reduce(function(p, c) { return Math.abs(c - state.azimuth) < Math.abs(p - state.azimuth) ? c : p; });
+    el.quickH.value = closest;
+    var vOpts = [-30, 0, 30, 60];
+    var closestV = vOpts.reduce(function(p, c) { return Math.abs(c - state.elevation) < Math.abs(p - state.elevation) ? c : p; });
+    el.quickV.value = closestV;
+    var zOpts = [2, 5, 8];
+    var closestZ = zOpts.reduce(function(p, c) { return Math.abs(c - state.distance) < Math.abs(p - state.distance) ? c : p; });
+    el.quickZ.value = closestZ;
+  }
+
+  function updateGenerateBtn() {
+    var hasImage = state.imageBase64 !== null;
+    el.generateBtn.disabled = !hasImage || state.isGenerating;
+  }
+
+  function showStatus(msg, type) {
+    el.statusBar.textContent = msg;
+    el.statusBar.className = 'status-bar ' + type;
+    el.statusBar.classList.remove('hidden');
+    if (type === 'success') setTimeout(function() { el.statusBar.classList.add('hidden'); }, 4000);
+  }
+
+  function hideStatus() { el.statusBar.classList.add('hidden'); }
+
+  // ===== Three.js Scene =====
+  var threeScene = null;
+
+  function initThreeJS() {
+    if (typeof THREE === 'undefined') {
+      dbg('THREE not available');
+      return;
+    }
+    dbg('Initializing 3D scene...');
+
+    var container = el.viewport;
+    var width = container.clientWidth;
+    var height = container.clientHeight;
+
+    // Remove loading message
+    if (el.viewportMsg) { el.viewportMsg.style.display = 'none'; }
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d0d12);
+
+    var camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+    camera.position.set(3.5, 3.0, 3.5);
+    camera.lookAt(0, 0.3, 0);
+
+    var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(width, height);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+    var mainLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    mainLight.position.set(5, 10, 5);
+    scene.add(mainLight);
+    var fillLight = new THREE.DirectionalLight(0xE93D82, 0.25);
+    fillLight.position.set(-5, 5, -5);
+    scene.add(fillLight);
+
+    var grid = new THREE.GridHelper(4, 16, 0x1a1a2e, 0x12121a);
+    grid.position.y = -0.01;
+    scene.add(grid);
+
+    var CENTER = new THREE.Vector3(0, 0.5, 0);
+    var AZ_RADIUS = 1.5;
+    var EL_RADIUS = 1.2;
+    var ELEV_ARC_X = -1.6;
+
+    var liveAz = state.azimuth;
+    var liveEl = state.elevation;
+    var liveDist = state.distance;
+
+    // Subject image plane
+    var planeGeo = new THREE.PlaneGeometry(1.0, 1.0);
+    var planeMat = new THREE.MeshBasicMaterial({ color: 0x3a3a4a, side: THREE.DoubleSide });
+    var imagePlane = new THREE.Mesh(planeGeo, planeMat);
+    imagePlane.position.copy(CENTER);
+    scene.add(imagePlane);
+
+    var frameGeo = new THREE.EdgesGeometry(planeGeo);
+    var frameMat = new THREE.LineBasicMaterial({ color: 0xE93D82 });
+    var imageFrame = new THREE.LineSegments(frameGeo, frameMat);
+    imageFrame.position.copy(CENTER);
+    scene.add(imageFrame);
+
+    var glowRingGeo = new THREE.RingGeometry(0.45, 0.48, 64);
+    var glowRingMat = new THREE.MeshBasicMaterial({ color: 0xE93D82, transparent: true, opacity: 0.25, side: THREE.DoubleSide });
+    var glowRing = new THREE.Mesh(glowRingGeo, glowRingMat);
+    glowRing.position.set(0, 0.01, 0);
+    glowRing.rotation.x = -Math.PI / 2;
+    scene.add(glowRing);
+
+    // Camera indicator
+    var camGeo = new THREE.ConeGeometry(0.12, 0.3, 4);
+    var camMat = new THREE.MeshStandardMaterial({ color: 0xE93D82, emissive: 0xE93D82, emissiveIntensity: 0.5, metalness: 0.6, roughness: 0.2 });
+    var camIndicator = new THREE.Mesh(camGeo, camMat);
+    scene.add(camIndicator);
+    var camGlowGeo = new THREE.SphereGeometry(0.06, 16, 16);
+    var camGlowMat = new THREE.MeshBasicMaterial({ color: 0xff6ba8, transparent: true, opacity: 0.8 });
+    var camGlow = new THREE.Mesh(camGlowGeo, camGlowMat);
+    scene.add(camGlow);
+
+    // Azimuth ring + handle
+    var azRingGeo = new THREE.TorusGeometry(AZ_RADIUS, 0.03, 12, 80);
+    var azRingMat = new THREE.MeshBasicMaterial({ color: 0xE93D82, transparent: true, opacity: 0.5 });
+    var azRing = new THREE.Mesh(azRingGeo, azRingMat);
+    azRing.rotation.x = Math.PI / 2;
+    azRing.position.y = 0.02;
+    scene.add(azRing);
+
+    var azHandleGeo = new THREE.SphereGeometry(0.13, 24, 24);
+    var azHandleMat = new THREE.MeshStandardMaterial({ color: 0xE93D82, emissive: 0xE93D82, emissiveIntensity: 0.4, metalness: 0.5, roughness: 0.4 });
+    var azHandle = new THREE.Mesh(azHandleGeo, azHandleMat);
+    scene.add(azHandle);
+    var azGlowGeo = new THREE.SphereGeometry(0.18, 12, 12);
+    var azGlowMat = new THREE.MeshBasicMaterial({ color: 0xE93D82, transparent: true, opacity: 0.2 });
+    var azGlow = new THREE.Mesh(azGlowGeo, azGlowMat);
+    scene.add(azGlow);
+
+    // Elevation arc + handle
+    var arcPts = [];
+    for (var i = 0; i <= 32; i++) {
+      var a = (-30 + (120 * i / 32)) * Math.PI / 180;
+      arcPts.push(new THREE.Vector3(ELEV_ARC_X, EL_RADIUS * Math.sin(a) + CENTER.y, EL_RADIUS * Math.cos(a)));
+    }
+    var arcCurve = new THREE.CatmullRomCurve3(arcPts);
+    var elArcGeo = new THREE.TubeGeometry(arcCurve, 32, 0.03, 8, false);
+    var elArcMat = new THREE.MeshBasicMaterial({ color: 0x00FFD0, transparent: true, opacity: 0.6 });
+    scene.add(new THREE.Mesh(elArcGeo, elArcMat));
+
+    var elHandleGeo = new THREE.SphereGeometry(0.13, 24, 24);
+    var elHandleMat = new THREE.MeshStandardMaterial({ color: 0x00FFD0, emissive: 0x00FFD0, emissiveIntensity: 0.4, metalness: 0.5, roughness: 0.4 });
+    var elHandle = new THREE.Mesh(elHandleGeo, elHandleMat);
+    scene.add(elHandle);
+    var elGlowGeo = new THREE.SphereGeometry(0.18, 12, 12);
+    var elGlowMat = new THREE.MeshBasicMaterial({ color: 0x00FFD0, transparent: true, opacity: 0.2 });
+    var elGlow = new THREE.Mesh(elGlowGeo, elGlowMat);
+    scene.add(elGlow);
+
+    // Distance handle
+    var distHandleGeo = new THREE.SphereGeometry(0.12, 24, 24);
+    var distHandleMat = new THREE.MeshStandardMaterial({ color: 0xFFB800, emissive: 0xFFB800, emissiveIntensity: 0.4, metalness: 0.5, roughness: 0.3 });
+    var distHandle = new THREE.Mesh(distHandleGeo, distHandleMat);
+    scene.add(distHandle);
+    var distGlowGeo = new THREE.SphereGeometry(0.18, 12, 12);
+    var distGlowMat = new THREE.MeshBasicMaterial({ color: 0xFFB800, transparent: true, opacity: 0.25 });
+    var distGlow = new THREE.Mesh(distGlowGeo, distGlowMat);
+    scene.add(distGlow);
+
+    // Distance line
+    var distTube = null;
+    function updateDistLine(start, end) {
+      if (distTube) scene.remove(distTube);
+      var p = new THREE.LineCurve3(start, end);
+      var g = new THREE.TubeGeometry(p, 1, 0.02, 8, false);
+      var m = new THREE.MeshBasicMaterial({ color: 0xFFB800, transparent: true, opacity: 0.6 });
+      distTube = new THREE.Mesh(g, m);
+      scene.add(distTube);
+    }
+
+    // Guide lines
+    var vGuideGeo = new THREE.BufferGeometry();
+    var vGuideMat = new THREE.LineDashedMaterial({ color: 0xE93D82, dashSize: 0.08, gapSize: 0.04, transparent: true, opacity: 0.4 });
+    var vGuide = new THREE.Line(vGuideGeo, vGuideMat);
+    scene.add(vGuide);
+    var hGuideGeo = new THREE.BufferGeometry();
+    var hGuideMat = new THREE.LineDashedMaterial({ color: 0xE93D82, dashSize: 0.08, gapSize: 0.04, transparent: true, opacity: 0.4 });
+    var hGuide = new THREE.Line(hGuideGeo, hGuideMat);
+    scene.add(hGuide);
+    var groundGeo = new THREE.SphereGeometry(0.05, 12, 12);
+    var groundMat = new THREE.MeshBasicMaterial({ color: 0xE93D82, transparent: true, opacity: 0.5 });
+    var groundMarker = new THREE.Mesh(groundGeo, groundMat);
+    scene.add(groundMarker);
+
+    function updateVisuals() {
+      var azRad = (liveAz * Math.PI) / 180;
+      var elRad = (liveEl * Math.PI) / 180;
+      var visDist = 2.2 - (liveDist / 10) * 1.6;
+
+      var camX = visDist * Math.sin(azRad) * Math.cos(elRad);
+      var camY = CENTER.y + visDist * Math.sin(elRad);
+      var camZ = visDist * Math.cos(azRad) * Math.cos(elRad);
+
+      camIndicator.position.set(camX, camY, camZ);
+      camIndicator.lookAt(CENTER);
+      camIndicator.rotateX(Math.PI / 2);
+      camGlow.position.copy(camIndicator.position);
+
+      var azX = AZ_RADIUS * Math.sin(azRad);
+      var azZ = AZ_RADIUS * Math.cos(azRad);
+      azHandle.position.set(azX, 0.14, azZ);
+      azGlow.position.copy(azHandle.position);
+
+      var elY = CENTER.y + EL_RADIUS * Math.sin(elRad);
+      var elZ = EL_RADIUS * Math.cos(elRad);
+      elHandle.position.set(ELEV_ARC_X, elY, elZ);
+      elGlow.position.copy(elHandle.position);
+
+      var distT = 0.15 + ((10 - liveDist) / 10) * 0.7;
+      distHandle.position.lerpVectors(CENTER, camIndicator.position, distT);
+      distGlow.position.copy(distHandle.position);
+      updateDistLine(CENTER.clone(), camIndicator.position.clone());
+
+      var gp = new THREE.Vector3(camX, 0.04, camZ);
+      groundMarker.position.copy(gp);
+      vGuideGeo.setFromPoints([camIndicator.position.clone(), gp.clone()]);
+      vGuide.computeLineDistances();
+      hGuideGeo.setFromPoints([gp.clone(), new THREE.Vector3(0, 0.04, 0)]);
+      hGuide.computeLineDistances();
+      glowRing.rotation.z += 0.004;
+    }
+
+    updateVisuals();
+
+    // Raycaster
+    var raycaster = new THREE.Raycaster();
+    var mouse = new THREE.Vector2();
+    var isDragging = false;
+    var dragTarget = null;
+    var hoveredHandle = null;
+    var orbitStart = null;
+    var orbitAzStart = 0;
+    var orbitElStart = 0;
+
+    var handles = [
+      { mesh: azHandle, glow: azGlow, name: 'azimuth' },
+      { mesh: elHandle, glow: elGlow, name: 'elevation' },
+      { mesh: distHandle, glow: distGlow, name: 'distance' }
+    ];
+
+    function getMousePos(e) {
+      var r = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    }
+    function setScale(mesh, glow, s) {
+      mesh.scale.setScalar(s);
+      if (glow) glow.scale.setScalar(s);
+    }
+
+    function onPointerDown(e) {
+      getMousePos(e);
+      if (state.isCameraViewMode) {
+        orbitStart = { x: e.clientX, y: e.clientY };
+        orbitAzStart = liveAz;
+        orbitElStart = liveEl;
+        isDragging = true;
+        dragTarget = 'orbit';
+        renderer.domElement.style.cursor = 'grabbing';
+        return;
+      }
+      raycaster.setFromCamera(mouse, camera);
+      for (var hi = 0; hi < handles.length; hi++) {
+        var h = handles[hi];
+        if (raycaster.intersectObject(h.mesh).length > 0) {
+          isDragging = true;
+          dragTarget = h.name;
+          setScale(h.mesh, h.glow, 1.3);
+          renderer.domElement.style.cursor = 'grabbing';
+          return;
+        }
+      }
+    }
+
+    function onPointerMove(e) {
+      getMousePos(e);
+      if (!isDragging) {
+        if (state.isCameraViewMode) { renderer.domElement.style.cursor = 'grab'; return; }
+        raycaster.setFromCamera(mouse, camera);
+        var found = null;
+        for (var hi = 0; hi < handles.length; hi++) {
+          if (raycaster.intersectObject(handles[hi].mesh).length > 0) { found = handles[hi]; break; }
+        }
+        if (hoveredHandle && hoveredHandle !== found) setScale(hoveredHandle.mesh, hoveredHandle.glow, 1.0);
+        if (found) { setScale(found.mesh, found.glow, 1.15); renderer.domElement.style.cursor = 'grab'; hoveredHandle = found; }
+        else { renderer.domElement.style.cursor = 'default'; hoveredHandle = null; }
+        return;
+      }
+      raycaster.setFromCamera(mouse, camera);
+
+      if (dragTarget === 'orbit' && orbitStart) {
+        var dx = e.clientX - orbitStart.x;
+        var dy = e.clientY - orbitStart.y;
+        liveAz = ((orbitAzStart + dx * 0.8) % 360 + 360) % 360;
+        liveEl = Math.max(-30, Math.min(90, orbitElStart - dy * 0.5));
+        state.azimuth = Math.round(liveAz);
+        state.elevation = Math.round(liveEl);
+        updateVisuals(); syncAllUI();
+        return;
+      }
+
+      var plane3 = new THREE.Plane();
+      var intersect3 = new THREE.Vector3();
+
+      if (dragTarget === 'azimuth') {
+        plane3.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 0));
+        if (raycaster.ray.intersectPlane(plane3, intersect3)) {
+          var angle = Math.atan2(intersect3.x, intersect3.z) * (180 / Math.PI);
+          if (angle < 0) angle += 360;
+          liveAz = Math.max(0, Math.min(360, angle));
+          state.azimuth = Math.round(liveAz);
+          updateVisuals(); syncAllUI();
+        }
+      } else if (dragTarget === 'elevation') {
+        var ep = new THREE.Plane(new THREE.Vector3(1, 0, 0), -ELEV_ARC_X);
+        if (raycaster.ray.intersectPlane(ep, intersect3)) {
+          var relY = intersect3.y - CENTER.y;
+          var relZ = intersect3.z;
+          var ang = Math.atan2(relY, relZ) * (180 / Math.PI);
+          ang = Math.max(-30, Math.min(90, ang));
+          liveEl = ang;
+          state.elevation = Math.round(liveEl);
+          updateVisuals(); syncAllUI();
+        }
+      } else if (dragTarget === 'distance') {
+        var newDist = 5 - mouse.y * 5;
+        liveDist = Math.max(0, Math.min(10, newDist));
+        state.distance = Math.round(liveDist * 10) / 10;
+        updateVisuals(); syncAllUI();
+      }
+    }
+
+    function onPointerUp() {
+      if (isDragging && dragTarget !== 'orbit') {
+        handles.forEach(function(h) { setScale(h.mesh, h.glow, 1.0); });
+      }
+      isDragging = false; dragTarget = null; orbitStart = null;
+      renderer.domElement.style.cursor = state.isCameraViewMode ? 'grab' : 'default';
+    }
+
+    function onWheel(e) {
+      if (!state.isCameraViewMode) return;
+      e.preventDefault();
+      liveDist = Math.max(0, Math.min(10, liveDist + e.deltaY * 0.01));
+      state.distance = Math.round(liveDist * 10) / 10;
+      updateVisuals(); syncAllUI();
+    }
+
+    renderer.domElement.addEventListener('mousedown', onPointerDown);
+    renderer.domElement.addEventListener('mousemove', onPointerMove);
+    renderer.domElement.addEventListener('mouseup', onPointerUp);
+    renderer.domElement.addEventListener('mouseleave', onPointerUp);
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+    renderer.domElement.addEventListener('touchstart', function(e) { e.preventDefault(); onPointerDown({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }); }, { passive: false });
+    renderer.domElement.addEventListener('touchmove', function(e) { e.preventDefault(); onPointerMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }); }, { passive: false });
+    renderer.domElement.addEventListener('touchend', onPointerUp);
+
+    var time = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      time += 0.01;
+      camGlow.scale.setScalar(1 + Math.sin(time * 2) * 0.03);
+      glowRing.rotation.z += 0.002;
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    var ro = new ResizeObserver(function() {
+      var w = container.clientWidth;
+      var h = container.clientHeight;
+      if (w > 0 && h > 0) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+      }
+    });
+    ro.observe(container);
+
+    // Public interface
+    threeScene = {
+      syncFromState: function() {
+        liveAz = state.azimuth;
+        liveEl = state.elevation;
+        liveDist = state.distance;
+        updateVisuals();
+      },
+      updateImage: function(dataUrl) {
+        if (!dataUrl) {
+          planeMat.map = null;
+          planeMat.color.set(0x3a3a4a);
+          planeMat.needsUpdate = true;
+          imagePlane.scale.set(1, 1, 1);
+          imageFrame.scale.set(1, 1, 1);
+          return;
+        }
+        var img = new Image();
+        img.onload = function() {
+          var tex = new THREE.Texture(img);
+          tex.needsUpdate = true;
+          if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+          planeMat.map = tex;
+          planeMat.color.set(0xffffff);
+          planeMat.needsUpdate = true;
+          var ar = img.width / img.height;
+          var maxS = 1.2;
+          var sx, sy;
+          if (ar > 1) { sx = maxS; sy = maxS / ar; }
+          else { sy = maxS; sx = maxS * ar; }
+          imagePlane.scale.set(sx, sy, 1);
+          imageFrame.scale.set(sx, sy, 1);
+        };
+        img.src = dataUrl;
+      }
+    };
+
+    dbg('3D scene ready');
+  }
+
+  // ===== API Integration =====
+  function getApiKey() {
+    return _ak;
+  }
+
+  function base64ToBlob(b64, mime) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes], { type: mime || 'image/png' });
+  }
+
+  function uploadToFal(apiKey, base64Data) {
+    var blob = base64ToBlob(base64Data, 'image/png');
+
+    return fetch('https://rest.alpha.fal.ai/storage/upload/initiate', {
+      method: 'POST',
+      headers: { 'Authorization': 'Key ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file_name: 'figma_export.png', content_type: 'image/png' })
+    })
+    .then(function(res) {
+      if (!res.ok) return res.text().then(function(t) { throw new Error('Upload init failed (' + res.status + '): ' + t); });
+      return res.json();
+    })
+    .then(function(data) {
+      return fetch(data.upload_url, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/png' },
+        body: blob
+      }).then(function(res) {
+        if (!res.ok) throw new Error('File upload failed (' + res.status + ')');
+        return data.file_url;
+      });
+    });
+  }
+
+  function callFalModel(apiKey, imageUrl, azimuth, elevation, zoom) {
+    var controller = new AbortController();
+    var timeout = setTimeout(function() { controller.abort(); }, 120000);
+
+    return fetch('https://fal.run/fal-ai/qwen-image-edit-2511-multiple-angles', {
+      method: 'POST',
+      headers: { 'Authorization': 'Key ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        image_urls: [imageUrl],
+        horizontal_angle: azimuth,
+        vertical_angle: elevation,
+        zoom: zoom
+      }),
+      signal: controller.signal
+    })
+    .then(function(res) {
+      clearTimeout(timeout);
+      if (!res.ok) return res.text().then(function(t) { throw new Error('API error (' + res.status + '): ' + t); });
+      return res.json();
+    })
+    .catch(function(e) {
+      clearTimeout(timeout);
+      if (e.name === 'AbortError') throw new Error('Generation timed out. Please try again.');
+      throw e;
+    });
+  }
+
+  function doGenerate() {
+    var apiKey = getApiKey();
+    if (!state.imageBase64) { showStatus('Please load an image first', 'error'); return; }
+
+    if (state.elevation >= 55 && state.distance >= 8) {
+      showStatus('Warning: Extreme top-down close-up may cause distortion', 'error');
+    }
+
+    state.isGenerating = true;
+    updateGenerateBtn();
+    el.genText.textContent = 'Generating...';
+    el.genSpinner.classList.remove('hidden');
+    el.generateBtn.classList.add('generating');
+    el.outputCard.style.display = '';
+    el.outputContainer.classList.add('loading');
+    el.outputPlaceholder.textContent = 'Generating...';
+    el.outputPlaceholder.classList.remove('hidden');
+    el.outputImg.classList.add('hidden');
+    el.insertBtn.classList.add('hidden');
+    el.newGenBtn.classList.add('hidden');
+
+    var loadingMsgs = ['Uploading image...', 'Processing...', 'Rendering new view...', 'Almost there...'];
+    var msgIdx = 0;
+    var loadingTimer = setInterval(function() {
+      if (state.isGenerating) { showStatus(loadingMsgs[msgIdx % loadingMsgs.length], 'info'); msgIdx++; }
+    }, 3500);
+
+    showStatus('Uploading image to fal.ai...', 'info');
+    dbg('Starting generation...');
+
+    uploadToFal(apiKey, state.imageBase64)
+      .then(function(imageUrl) {
+        showStatus('Generating new view...', 'info');
+        dbg('Image uploaded, calling model...');
+        return callFalModel(apiKey, imageUrl, Math.round(state.azimuth), Math.round(state.elevation), parseFloat(state.distance.toFixed(1)));
+      })
+      .then(function(result) {
+        var data = result.data || result;
+        var outputUrl = null;
+        if (data && data.images && data.images[0] && data.images[0].url) outputUrl = data.images[0].url;
+        else if (result && result.images && result.images[0] && result.images[0].url) outputUrl = result.images[0].url;
+
+        if (!outputUrl) throw new Error('No image in response');
+
+        state.generatedImageUrl = outputUrl;
+        el.outputImg.src = outputUrl;
+        el.outputImg.classList.remove('hidden');
+        el.outputPlaceholder.classList.add('hidden');
+        el.outputContainer.classList.remove('loading');
+        el.insertBtn.classList.remove('hidden');
+        el.newGenBtn.classList.remove('hidden');
+        showStatus('Generation complete!', 'success');
+        dbg('Generation done');
+      })
+      .catch(function(err) {
+        showStatus('Error: ' + (err.message || String(err)), 'error');
+        el.outputPlaceholder.textContent = 'Generation failed. Try again.';
+        el.outputContainer.classList.remove('loading');
+        el.newGenBtn.classList.remove('hidden');
+        dbg('Error: ' + err.message);
+      })
+      .finally(function() {
+        clearInterval(loadingTimer);
+        state.isGenerating = false;
+        updateGenerateBtn();
+        el.genText.textContent = 'Generate';
+        el.genSpinner.classList.add('hidden');
+        el.generateBtn.classList.remove('generating');
+      });
+  }
+
+  function doInsertToCanvas() {
+    if (!state.generatedImageUrl) return;
+    el.insertBtn.disabled = true;
+    el.insertBtn.textContent = 'Inserting...';
+    dbg('Fetching generated image...');
+
+    fetch(state.generatedImageUrl)
+      .then(function(resp) {
+        if (!resp.ok) throw new Error('Failed to fetch generated image');
+        return resp.arrayBuffer();
+      })
+      .then(function(arrayBuf) {
+        var bytes = new Uint8Array(arrayBuf);
+        var binary = '';
+        var chunk = 8192;
+        for (var i = 0; i < bytes.length; i += chunk) {
+          var slice = bytes.subarray(i, Math.min(i + chunk, bytes.length));
+          for (var j = 0; j < slice.length; j++) binary += String.fromCharCode(slice[j]);
+        }
+        var b64 = btoa(binary);
+        parent.postMessage({ pluginMessage: { type: 'insert-image', base64: b64, sourceNodeId: state.sourceNodeId } }, '*');
+        dbg('Sent image to Figma');
+      })
+      .catch(function(err) {
+        showStatus('Insert failed: ' + err.message, 'error');
+        el.insertBtn.disabled = false;
+        el.insertBtn.textContent = 'Insert to Canvas';
+      });
+  }
+
+  // ===== Figma Message Handler =====
+  window.onmessage = function(event) {
+    var msg = event.data && event.data.pluginMessage;
+    if (!msg) return;
+
+    if (msg.type === 'image-data') {
+      state.imageBase64 = msg.base64;
+      state.sourceNodeId = msg.nodeId;
+      state.sourceWidth = msg.width;
+      state.sourceHeight = msg.height;
+      el.sourceInfo.textContent = msg.width + ' × ' + msg.height + 'px';
+      el.sourceInfo.classList.add('loaded');
+      updateGenerateBtn();
+      if (threeScene) threeScene.updateImage('data:image/png;base64,' + msg.base64);
+      showStatus('Image loaded (' + msg.width + '×' + msg.height + ')', 'success');
+      dbg('Image loaded: ' + msg.width + '×' + msg.height);
+    }
+
+    if (msg.type === 'no-selection') {
+      showStatus(msg.message || 'Please select an image layer in Figma', 'error');
+      dbg('No selection');
+    }
+
+    if (msg.type === 'error') {
+      showStatus(msg.message, 'error');
+      dbg('Error: ' + msg.message);
+    }
+
+    if (msg.type === 'insert-success') {
+      el.insertBtn.disabled = false;
+      el.insertBtn.textContent = 'Insert to Canvas';
+      showStatus('Image inserted to canvas!', 'success');
+      dbg('Inserted to canvas');
+    }
+  };
+
+  // ===== Setup Event Listeners =====
+  function setupListeners() {
+    el.loadBtn.addEventListener('click', function() {
+      dbg('Load Selected clicked');
+      parent.postMessage({ pluginMessage: { type: 'load-image' } }, '*');
+    });
+
+    el.cameraViewMode.addEventListener('change', function() {
+      state.isCameraViewMode = el.cameraViewMode.checked;
+    });
+
+    el.quickH.addEventListener('change', function() { state.azimuth = parseInt(el.quickH.value); syncAllUI(); });
+    el.quickV.addEventListener('change', function() { state.elevation = parseInt(el.quickV.value); syncAllUI(); });
+    el.quickZ.addEventListener('change', function() { state.distance = parseFloat(el.quickZ.value); syncAllUI(); });
+
+    el.azSlider.addEventListener('input', function() {
+      state.azimuth = parseInt(el.azSlider.value);
+      updateSliderDisplay(); updateParamsDisplay(); syncDropdowns();
+      if (threeScene) threeScene.syncFromState();
+    });
+    el.elSlider.addEventListener('input', function() {
+      state.elevation = parseInt(el.elSlider.value);
+      updateSliderDisplay(); updateParamsDisplay(); syncDropdowns();
+      if (threeScene) threeScene.syncFromState();
+    });
+    el.distSlider.addEventListener('input', function() {
+      state.distance = parseFloat(el.distSlider.value);
+      updateSliderDisplay(); updateParamsDisplay(); syncDropdowns();
+      if (threeScene) threeScene.syncFromState();
+    });
+
+    el.lighting.addEventListener('change', updateParamsDisplay);
+    el.generateBtn.addEventListener('click', doGenerate);
+    el.insertBtn.addEventListener('click', doInsertToCanvas);
+    el.newGenBtn.addEventListener('click', function() {
+      el.outputImg.classList.add('hidden');
+      el.outputPlaceholder.classList.remove('hidden');
+      el.outputPlaceholder.textContent = 'Generated image will appear here';
+      el.insertBtn.classList.add('hidden');
+      el.newGenBtn.classList.add('hidden');
+      state.generatedImageUrl = null;
+      hideStatus();
+    });
+  }
+
+  // ===== Dynamic Three.js Loader =====
+  function loadThreeJSDynamic() {
+    dbg('Fetching Three.js...');
+    el.viewportMsg.textContent = 'Loading 3D engine...';
+
+    fetch('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')
+      .then(function(res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.text();
+      })
+      .then(function(code) {
+        dbg('Three.js fetched (' + Math.round(code.length / 1024) + 'KB), injecting...');
+        var s = document.createElement('script');
+        s.textContent = code;
+        document.head.appendChild(s);
+
+        if (typeof THREE !== 'undefined') {
+          dbg('THREE available, init scene');
+          initThreeJS();
+        } else {
+          throw new Error('THREE global not defined after injection');
+        }
+      })
+      .catch(function(err) {
+        dbg('3D load failed: ' + err.message);
+        el.viewportMsg.textContent = '3D engine failed to load.\n' + err.message;
+        el.viewportMsg.style.color = '#ff4d4d';
+      });
+  }
+
+  // ===== INIT =====
+  function init() {
+    dbg('Initializing plugin...');
+    cacheDom();
+    setupListeners();
+    syncAllUI();
+    updateGenerateBtn();
+    dbg('UI ready, loading Three.js...');
+    loadThreeJSDynamic();
+  }
+
+  // Run
+  try {
+    init();
+  } catch (e) {
+    console.error('[MA-Gen] Init error:', e);
+    var d = document.getElementById('debug-bar');
+    if (d) d.textContent = 'INIT ERROR: ' + e.message;
+  }
+
+})();
+</script>
+</body>
+</html>
